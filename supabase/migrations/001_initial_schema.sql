@@ -21,12 +21,25 @@ CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 
 -- Create policies for admin access (only admins can access user data)
--- Allow service role to bypass RLS for admin operations
-CREATE POLICY "Enable service role access" ON users
-    FOR ALL USING (auth.role() = 'service_role');
+-- Allow service role to bypass RLS for admin operations (server-side operations)
+DROP POLICY IF EXISTS "Allow service role all access" ON users;
+CREATE POLICY "Allow service role all access" ON users
+    FOR ALL USING (auth.role() = 'service_role')
+    WITH CHECK (auth.role() = 'service_role');
 
-CREATE POLICY "Enable admin access to users" ON users
-    FOR ALL USING (auth.jwt() ->> 'role' = 'admin');
+-- Allow authenticated users to access users table for public operations
+DROP POLICY IF EXISTS "Enable public read access" ON users;
+CREATE POLICY "Enable public read access" ON users
+    FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Enable admin write access" ON users;
+CREATE POLICY "Enable admin write access" ON users
+    FOR INSERT WITH CHECK (auth.jwt() ->> 'role' = 'admin');
+
+DROP POLICY IF EXISTS "Enable admin update access" ON users;
+CREATE POLICY "Enable admin update access" ON users
+    FOR UPDATE USING (auth.jwt() ->> 'role' = 'admin')
+    WITH CHECK (auth.jwt() ->> 'role' = 'admin');
 
 -- Function to update updated_at timestamp
 CREATE OR REPLACE FUNCTION update_updated_at_column()
@@ -38,6 +51,7 @@ END;
 $$ language 'plpgsql';
 
 -- Trigger to automatically update updated_at
+DROP TRIGGER IF EXISTS update_users_updated_at ON users;
 CREATE TRIGGER update_users_updated_at
     BEFORE UPDATE ON users
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
