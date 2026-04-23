@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '@/lib/supabase-admin'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
 export interface User {
   id: string
@@ -12,8 +12,12 @@ export interface User {
 
 const userSelect = 'id,email,password,name,role,created_at,updated_at'
 
+function supabaseAdmin() {
+  return getSupabaseAdmin()
+}
+
 export async function getUserByEmail(email: string): Promise<User | null> {
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin()
     .from('users')
     .select(userSelect)
     .eq('email', email)
@@ -28,7 +32,7 @@ export async function getUserByEmail(email: string): Promise<User | null> {
 }
 
 export async function getUserByName(name: string): Promise<User | null> {
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin()
     .from('users')
     .select(userSelect)
     .eq('name', name)
@@ -43,7 +47,7 @@ export async function getUserByName(name: string): Promise<User | null> {
 }
 
 export async function getAllUsers(): Promise<User[]> {
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin()
     .from('users')
     .select(userSelect)
 
@@ -60,7 +64,7 @@ export async function createUser(
   password: string,
   name: string
 ): Promise<User> {
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin()
     .from('users')
     .insert({
       email,
@@ -80,7 +84,7 @@ export async function createUser(
 }
 
 export async function deleteUser(id: string): Promise<boolean> {
-  const { error } = await supabaseAdmin
+  const { error } = await supabaseAdmin()
     .from('users')
     .delete()
     .eq('id', id)
