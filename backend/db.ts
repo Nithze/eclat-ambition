@@ -1,3 +1,6 @@
+// Legacy MySQL database functions (for local development)
+// These will be replaced with Supabase functions in production
+
 import mysql from 'mysql2/promise';
 
 const pool = mysql.createPool({
