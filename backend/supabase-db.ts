@@ -1,31 +1,23 @@
-import { createClient } from '@supabase/supabase-js'
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
-
-export const supabaseAdmin = createClient(supabaseUrl, supabaseKey, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false
-  }
-})
+import { supabaseAdmin } from '@/lib/supabase-admin'
 
 export interface User {
-  id: string;
-  email: string;
-  password: string;
-  name: string;
-  role: string;
-  created_at: string;
-  updated_at: string;
+  id: string
+  email: string
+  password: string
+  name: string
+  role: string
+  created_at: string
+  updated_at: string
 }
+
+const userSelect = 'id,email,password,name,role,created_at,updated_at'
 
 export async function getUserByEmail(email: string): Promise<User | null> {
   const { data, error } = await supabaseAdmin
     .from('users')
-    .select('*')
+    .select(userSelect)
     .eq('email', email)
-    .single()
+    .maybeSingle()
 
   if (error) {
     console.error('Error fetching user by email:', error)
@@ -38,9 +30,9 @@ export async function getUserByEmail(email: string): Promise<User | null> {
 export async function getUserByName(name: string): Promise<User | null> {
   const { data, error } = await supabaseAdmin
     .from('users')
-    .select('*')
+    .select(userSelect)
     .eq('name', name)
-    .single()
+    .maybeSingle()
 
   if (error) {
     console.error('Error fetching user by name:', error)
@@ -53,7 +45,7 @@ export async function getUserByName(name: string): Promise<User | null> {
 export async function getAllUsers(): Promise<User[]> {
   const { data, error } = await supabaseAdmin
     .from('users')
-    .select('*')
+    .select(userSelect)
 
   if (error) {
     console.error('Error fetching all users:', error)
@@ -74,13 +66,14 @@ export async function createUser(
       email,
       password,
       name,
-      role: 'admin'
+      role: 'admin',
     })
-    .select()
+    .select(userSelect)
     .single()
 
-  if (error) {
-    throw new Error(`Failed to create user: ${error.message}`)
+  if (error || !data) {
+    console.error('Failed to create user:', error)
+    throw new Error(error?.message || 'Unable to create user')
   }
 
   return data

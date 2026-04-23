@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { createUser, getUserByEmail } from '@/backend/db';
+import { createUser, getUserByEmail } from '@/backend/supabase-db';
 
 export async function POST(request: NextRequest) {
   try {

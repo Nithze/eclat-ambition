@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAllUsers } from '@/backend/db';
+import { getAllUsers } from '@/backend/supabase-db';
 
 export async function GET() {
   try {
