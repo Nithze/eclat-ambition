@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import bcrypt from 'bcryptjs';
-import { getUserByName } from '@/backend/supabase-db';
+import { authenticateUser } from '@/backend/supabase-db';
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,17 +12,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Nom et mot de passe sont requis' }, { status: 400 });
     }
 
-    const user = await getUserByName(name);
-    console.log('User found:', user ? { id: user.id, name: user.name, email: user.email } : 'null');
+    const user = await authenticateUser(name, password);
 
     if (!user) {
-      return NextResponse.json({ error: 'Nom ou mot de passe invalide' }, { status: 401 });
-    }
-
-    const passwordMatches = await bcrypt.compare(password, user.password);
-    console.log('Password matches:', passwordMatches);
-
-    if (!passwordMatches) {
       return NextResponse.json({ error: 'Nom ou mot de passe invalide' }, { status: 401 });
     }
 
