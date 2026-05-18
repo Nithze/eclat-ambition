@@ -10,7 +10,7 @@ const SECTIONS = [
   { name: 'Formation', href: '/formation', description: 'Gestion des formations' },
 ];
 
-interface Post { id: number; category: string; title: string; excerpt: string; date: string; readTime: string; hue?: number; }
+interface Post { id: string; category: string; title: string; excerpt: string; content: string; date: string; readTime: string; hue?: number; }
 
 interface Formation {
   id: string;
@@ -89,20 +89,8 @@ const DEFAULT_FORMATIONS: Formation[] = [
 
 export default function AdminPage() {
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
-  const [posts, setPosts] = useState<Post[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('blog-posts');
-      return saved ? JSON.parse(saved) : INIT_POSTS;
-    }
-    return INIT_POSTS;
-  });
-  const [formations, setFormations] = useState<Formation[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('formations');
-      return saved ? JSON.parse(saved) : DEFAULT_FORMATIONS;
-    }
-    return DEFAULT_FORMATIONS;
-  });
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [formations, setFormations] = useState<Formation[]>([]);
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [editingFormation, setEditingFormation] = useState<Formation | null>(null);
   const [form, setForm] = useState({ title: '', category: 'Business', excerpt: '', content: '' });
@@ -122,6 +110,7 @@ export default function AdminPage() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginForm, setLoginForm] = useState({ name: '', password: '' });
+  const [loadingContent, setLoadingContent] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -131,6 +120,72 @@ export default function AdminPage() {
       }
     }
   }, []);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    fetchBlogPosts();
+    fetchFormations();
+  }, [authenticated]);
+
+  async function fetchBlogPosts() {
+    setLoadingContent(true);
+    try {
+      const response = await fetch('/api/blog');
+      const data = await response.json();
+      if (response.ok && Array.isArray(data)) {
+        setPosts(data.map((post: any) => ({
+          id: String(post.id),
+          category: post.category || 'Business',
+          title: post.title || '',
+          excerpt: post.excerpt || '',
+          content: post.content || '',
+          date: post.published_at
+            ? new Date(post.published_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+            : post.date || '',
+          readTime: post.read_time || post.readTime || '5 min',
+          hue: typeof post.hue === 'number' ? post.hue : Math.floor(Math.random() * 40) + 5,
+        })));
+      } else {
+        setPosts(INIT_POSTS);
+      }
+    } catch (error) {
+      console.error('Erreur chargement blog admin:', error);
+      setPosts(INIT_POSTS);
+    } finally {
+      setLoadingContent(false);
+    }
+  }
+
+  async function fetchFormations() {
+    setLoadingContent(true);
+    try {
+      const response = await fetch('/api/formations');
+      const data = await response.json();
+      if (response.ok && Array.isArray(data)) {
+        setFormations(data.map((item: any) => ({
+          id: String(item.id),
+          title: item.title || '',
+          subtitle: item.subtitle || '',
+          description: item.description || '',
+          price: Number(item.price) || 0,
+          originalPrice: item.original_price != null ? Number(item.original_price) : undefined,
+          duration: item.duration || '',
+          level: item.level || '',
+          stripeLink: item.stripe_link || '',
+          modules: Array.isArray(item.modules) ? item.modules : item.modules ? JSON.parse(item.modules) : [],
+          features: Array.isArray(item.features) ? item.features : item.features ? JSON.parse(item.features) : [],
+          image: item.image_url || undefined,
+        })));
+      } else {
+        setFormations(DEFAULT_FORMATIONS);
+      }
+    } catch (error) {
+      console.error('Erreur chargement formations admin:', error);
+      setFormations(DEFAULT_FORMATIONS);
+    } finally {
+      setLoadingContent(false);
+    }
+  }
 
   const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -172,72 +227,164 @@ export default function AdminPage() {
     }
   };
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('blog-posts', JSON.stringify(posts));
-    }
-  }, [posts]);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('formations', JSON.stringify(formations));
-    }
-  }, [formations]);
-
-  const addPost = () => {
+  const addPost = async () => {
     if (!form.title || !form.excerpt) return;
-    const newPost: Post = {
-      id: posts.length + 1,
-      ...form,
-      date: new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }),
-      readTime: `${Math.max(1, Math.ceil(form.content.split(' ').length / 200))} min`,
-      hue: Math.floor(Math.random() * 40) + 5
-    };
-    setPosts([newPost, ...posts]);
-    setForm({ title: '', category: 'Business', excerpt: '', content: '' });
+
+    try {
+      const response = await fetch('/api/blog', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: form.title,
+          category: form.category,
+          excerpt: form.excerpt,
+          content: form.content,
+          readTime: `${Math.max(1, Math.ceil(form.content.split(' ').length / 200))} min`,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        console.error('Erreur ajout article:', data.error);
+        return;
+      }
+
+      setPosts([{
+        id: String(data.id),
+        category: data.category || form.category,
+        title: data.title,
+        excerpt: data.excerpt,
+        content: data.content || form.content,
+        date: data.published_at
+          ? new Date(data.published_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+          : new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }),
+        readTime: data.read_time || `${Math.max(1, Math.ceil(form.content.split(' ').length / 200))} min`,
+        hue: Math.floor(Math.random() * 40) + 5,
+      }, ...posts]);
+      setForm({ title: '', category: 'Business', excerpt: '', content: '' });
+    } catch (error) {
+      console.error('Erreur ajout article:', error);
+    }
   };
 
-  const deletePost = (id: number) => {
-    setPosts(posts.filter(p => p.id !== id));
+  const deletePost = async (id: string) => {
+    try {
+      const response = await fetch(`/api/blog/${id}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const data = await response.json();
+        console.error('Erreur suppression article:', data.error);
+        return;
+      }
+      setPosts(posts.filter(p => p.id !== id));
+    } catch (error) {
+      console.error('Erreur suppression article:', error);
+    }
   };
 
   const startEdit = (post: Post) => {
     setEditingPost(post);
-    setForm({ title: post.title, category: post.category, excerpt: post.excerpt, content: '' }); // content not stored
+    setForm({ title: post.title, category: post.category, excerpt: post.excerpt, content: post.content || '' });
   };
 
-  const saveEdit = () => {
+  const saveEdit = async () => {
     if (!editingPost || !form.title || !form.excerpt) return;
-    setPosts(posts.map(p => p.id === editingPost.id ? { ...p, title: form.title, category: form.category, excerpt: form.excerpt } : p));
-    setEditingPost(null);
-    setForm({ title: '', category: 'Business', excerpt: '', content: '' });
+    try {
+      const response = await fetch(`/api/blog/${editingPost.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: form.title,
+          category: form.category,
+          excerpt: form.excerpt,
+          content: form.content,
+          readTime: `${Math.max(1, Math.ceil(form.content.split(' ').length / 200))} min`,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        console.error('Erreur mise à jour article:', data.error);
+        return;
+      }
+      setPosts(posts.map(p => p.id === editingPost.id ? {
+        ...p,
+        title: data.title,
+        category: data.category,
+        excerpt: data.excerpt,
+        content: data.content || form.content,
+      } : p));
+      setEditingPost(null);
+      setForm({ title: '', category: 'Business', excerpt: '', content: '' });
+    } catch (error) {
+      console.error('Erreur mise à jour article:', error);
+    }
   };
 
-  const addFormation = () => {
+  const addFormation = async () => {
     if (!formationForm.title || !formationForm.description || !formationForm.stripeLink) return;
-    const newFormation: Formation = {
-      id: Date.now().toString(),
-      ...formationForm,
-      modules: formationForm.modules.filter(m => m.trim()),
-      features: formationForm.features.filter(f => f.trim())
-    };
-    setFormations([...formations, newFormation]);
-    setFormationForm({
-      title: '',
-      subtitle: '',
-      description: '',
-      price: 0,
-      originalPrice: 0,
-      duration: '',
-      level: '',
-      stripeLink: '',
-      modules: [''],
-      features: ['']
-    });
+    try {
+      const response = await fetch('/api/formations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: formationForm.title,
+          subtitle: formationForm.subtitle,
+          description: formationForm.description,
+          price: formationForm.price,
+          originalPrice: formationForm.originalPrice,
+          duration: formationForm.duration,
+          level: formationForm.level,
+          stripeLink: formationForm.stripeLink,
+          modules: formationForm.modules.filter(m => m.trim()),
+          features: formationForm.features.filter(f => f.trim()),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        console.error('Erreur ajout formation:', data.error);
+        return;
+      }
+      setFormations([{
+        id: String(data.id),
+        title: data.title,
+        subtitle: data.subtitle,
+        description: data.description,
+        price: Number(data.price) || formationForm.price,
+        originalPrice: data.original_price != null ? Number(data.original_price) : formationForm.originalPrice,
+        duration: data.duration,
+        level: data.level,
+        stripeLink: data.stripe_link,
+        modules: Array.isArray(data.modules) ? data.modules : [],
+        features: Array.isArray(data.features) ? data.features : [],
+        image: data.image_url || undefined,
+      }, ...formations]);
+      setFormationForm({
+        title: '',
+        subtitle: '',
+        description: '',
+        price: 0,
+        originalPrice: 0,
+        duration: '',
+        level: '',
+        stripeLink: '',
+        modules: [''],
+        features: [''],
+      });
+    } catch (error) {
+      console.error('Erreur ajout formation:', error);
+    }
   };
 
-  const deleteFormation = (id: string) => {
-    setFormations(formations.filter(f => f.id !== id));
+  const deleteFormation = async (id: string) => {
+    try {
+      const response = await fetch(`/api/formations/${id}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const data = await response.json();
+        console.error('Erreur suppression formation:', data.error);
+        return;
+      }
+      setFormations(formations.filter(f => f.id !== id));
+    } catch (error) {
+      console.error('Erreur suppression formation:', error);
+    }
   };
 
   const startEditFormation = (formation: Formation) => {
@@ -252,32 +399,63 @@ export default function AdminPage() {
       level: formation.level,
       stripeLink: formation.stripeLink,
       modules: [...formation.modules],
-      features: [...formation.features]
+      features: [...formation.features],
     });
   };
 
-  const saveEditFormation = () => {
+  const saveEditFormation = async () => {
     if (!editingFormation || !formationForm.title || !formationForm.description || !formationForm.stripeLink) return;
-    const updatedFormation: Formation = {
-      ...editingFormation,
-      ...formationForm,
-      modules: formationForm.modules.filter(m => m.trim()),
-      features: formationForm.features.filter(f => f.trim())
-    };
-    setFormations(formations.map(f => f.id === editingFormation.id ? updatedFormation : f));
-    setEditingFormation(null);
-    setFormationForm({
-      title: '',
-      subtitle: '',
-      description: '',
-      price: 0,
-      originalPrice: 0,
-      duration: '',
-      level: '',
-      stripeLink: '',
-      modules: [''],
-      features: ['']
-    });
+    try {
+      const response = await fetch(`/api/formations/${editingFormation.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: formationForm.title,
+          subtitle: formationForm.subtitle,
+          description: formationForm.description,
+          price: formationForm.price,
+          originalPrice: formationForm.originalPrice,
+          duration: formationForm.duration,
+          level: formationForm.level,
+          stripeLink: formationForm.stripeLink,
+          modules: formationForm.modules.filter(m => m.trim()),
+          features: formationForm.features.filter(f => f.trim()),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        console.error('Erreur mise à jour formation:', data.error);
+        return;
+      }
+      setFormations(formations.map(f => f.id === editingFormation.id ? {
+        ...f,
+        title: data.title,
+        subtitle: data.subtitle,
+        description: data.description,
+        price: Number(data.price) || formationForm.price,
+        originalPrice: data.original_price != null ? Number(data.original_price) : formationForm.originalPrice,
+        duration: data.duration,
+        level: data.level,
+        stripeLink: data.stripe_link,
+        modules: Array.isArray(data.modules) ? data.modules : formationForm.modules.filter(m => m.trim()),
+        features: Array.isArray(data.features) ? data.features : formationForm.features.filter(f => f.trim()),
+      } : f));
+      setEditingFormation(null);
+      setFormationForm({
+        title: '',
+        subtitle: '',
+        description: '',
+        price: 0,
+        originalPrice: 0,
+        duration: '',
+        level: '',
+        stripeLink: '',
+        modules: [''],
+        features: [''],
+      });
+    } catch (error) {
+      console.error('Erreur mise à jour formation:', error);
+    }
   };
 
   const addModuleToForm = () => {

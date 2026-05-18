@@ -1,0 +1,63 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
+
+const supabase = getSupabaseAdmin()
+
+export async function GET(_request: NextRequest, { params }: { params: { id: string } }) {
+  const { id } = params
+  const { data, error } = await supabase
+    .from('blog_posts')
+    .select('*')
+    .eq('id', id)
+    .single()
+
+  if (error) {
+    console.error('Erreur GET blog_posts/[id]:', error)
+    return NextResponse.json({ error: error.message }, { status: 500 })
+  }
+
+  return NextResponse.json(data)
+}
+
+export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+  const { id } = params
+  const body = await request.json()
+  const { title, category, excerpt, content, readTime, image_url } = body
+
+  const { data, error } = await supabase
+    .from('blog_posts')
+    .update({
+      title,
+      category,
+      excerpt,
+      content,
+      read_time: readTime,
+      image_url,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id)
+    .select('*')
+    .single()
+
+  if (error || !data) {
+    console.error('Erreur PATCH blog_posts/[id]:', error)
+    return NextResponse.json({ error: error?.message || 'Erreur de mise à jour.' }, { status: 500 })
+  }
+
+  return NextResponse.json(data)
+}
+
+export async function DELETE(_request: NextRequest, { params }: { params: { id: string } }) {
+  const { id } = params
+  const { error } = await supabase
+    .from('blog_posts')
+    .delete()
+    .eq('id', id)
+
+  if (error) {
+    console.error('Erreur DELETE blog_posts/[id]:', error)
+    return NextResponse.json({ error: error.message }, { status: 500 })
+  }
+
+  return NextResponse.json({ success: true })
+}

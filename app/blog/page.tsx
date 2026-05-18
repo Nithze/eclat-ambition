@@ -18,7 +18,7 @@ function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }
   return <div ref={ref}>{children}</div>;
 }
 
-interface Post { id: number; category: string; title: string; excerpt: string; date: string; readTime: string; hue?: number; }
+interface Post { id: string; category: string; title: string; excerpt: string; date: string; readTime: string; hue?: number; }
 const INIT_POSTS: Post[] = [
   { id: 1, category: 'Business', title: 'Les 7 secrets de la revente numérique en 2025', excerpt: 'Découvrez les stratégies qui ont transformé des amateurs en experts de la revente digitale avec élégance et méthode.', date: '15 Jan 2025', readTime: '5 min', hue: 10 },
   { id: 2, category: 'Lifestyle', title: 'Comment créer une routine matinale de milliardaire', excerpt: 'La discipline est la clé du succès. Voici comment structurer vos matinées pour maximiser votre potentiel et votre énergie.', date: '08 Jan 2025', readTime: '7 min', hue: 22 },
@@ -27,18 +27,41 @@ const INIT_POSTS: Post[] = [
 const CATS = ['Tous', 'Business', 'Lifestyle', 'Mindset', 'Stratégie'];
 
 export default function BlogPage() {
-  const [posts, setPosts] = useState<Post[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('blog-posts');
-      return saved ? JSON.parse(saved) : INIT_POSTS;
-    }
-    return INIT_POSTS;
-  });
+  const [posts, setPosts] = useState<Post[]>(INIT_POSTS);
   const [filter, setFilter] = useState('Tous');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    localStorage.setItem('blog-posts', JSON.stringify(posts));
-  }, [posts]);
+    async function loadPosts() {
+      try {
+        const response = await fetch('/api/blog');
+        const data = await response.json();
+
+        if (response.ok && Array.isArray(data)) {
+          setPosts(data.map((post: any) => ({
+            id: String(post.id),
+            category: post.category || 'Business',
+            title: post.title || '',
+            excerpt: post.excerpt || '',
+            date: post.published_at
+              ? new Date(post.published_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+              : post.date || '',
+            readTime: post.read_time || post.readTime || '5 min',
+            hue: typeof post.hue === 'number' ? post.hue : Math.floor(Math.random() * 40) + 5,
+          })));
+        } else {
+          setPosts(INIT_POSTS);
+        }
+      } catch (error) {
+        console.error('Erreur chargement blog:', error);
+        setPosts(INIT_POSTS);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadPosts();
+  }, []);
 
   const filtered = filter === 'Tous' ? posts : posts.filter(p => p.category === filter);
 
