@@ -26,18 +26,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Le titre et l’extrait sont requis.' }, { status: 400 })
   }
 
+  // sanitize payload: never send empty strings for optional fields
+  const insertPayload: Record<string, unknown> = {
+    title: String(title),
+    category: category && String(category).trim() !== '' ? String(category) : 'Business',
+    excerpt: String(excerpt),
+    content: content != null && String(content).trim() !== '' ? String(content) : null,
+    read_time: readTime != null && String(readTime).trim() !== '' ? String(readTime) : null,
+    image_url: image_url != null && String(image_url).trim() !== '' ? String(image_url) : null,
+    position: typeof position === 'number' ? position : 0,
+  }
+
   const { data, error } = await supabase
     .from('blog_posts')
-    .insert({
-      title,
-      category: category || 'Business',
-      excerpt,
-      content: content || '',
-      read_time: readTime || '',
-      image_url: image_url || null,
-      published_at: new Date().toISOString(),
-      position: typeof position === 'number' ? position : 0,
-    })
+    .insert(insertPayload)
     .select('*')
     .single()
 

@@ -235,18 +235,23 @@ export default function AdminPage() {
       const response = await fetch('/api/blog', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: form.title,
-          category: form.category,
-          excerpt: form.excerpt,
-          content: form.content,
-          readTime: `${Math.max(1, Math.ceil(form.content.split(' ').length / 200))} min`,
-          position: form.position,
-        }),
+        body: JSON.stringify((() => {
+          const readTime = `${Math.max(1, Math.ceil((form.content || '').split(' ').length / 200))} min`
+          const payload: Record<string, unknown> = {
+            title: form.title,
+            category: form.category && form.category.trim() !== '' ? form.category : 'Business',
+            excerpt: form.excerpt,
+            position: typeof form.position === 'number' ? form.position : 0,
+            readTime,
+          }
+          if (form.content && form.content.trim() !== '') payload.content = form.content
+          return payload
+        })()),
       });
       const data = await response.json();
       if (!response.ok) {
         console.error('Erreur ajout article:', data.error);
+        alert('Erreur ajout article: ' + (data.error || 'Erreur serveur'))
         return;
       }
 
@@ -294,18 +299,23 @@ export default function AdminPage() {
       const response = await fetch(`/api/blog/${editingPost.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: form.title,
-          category: form.category,
-          excerpt: form.excerpt,
-          content: form.content,
-          readTime: `${Math.max(1, Math.ceil(form.content.split(' ').length / 200))} min`,
-          position: form.position,
-        }),
+        body: JSON.stringify((() => {
+          const readTime = `${Math.max(1, Math.ceil((form.content || '').split(' ').length / 200))} min`
+          const payload: Record<string, unknown> = {
+            title: form.title,
+            category: form.category && form.category.trim() !== '' ? form.category : 'Business',
+            excerpt: form.excerpt,
+            position: typeof form.position === 'number' ? form.position : 0,
+            readTime,
+          }
+          if (form.content && form.content.trim() !== '') payload.content = form.content
+          return payload
+        })()),
       });
       const data = await response.json();
       if (!response.ok) {
         console.error('Erreur mise à jour article:', data.error);
+        alert('Erreur mise à jour article: ' + (data.error || 'Erreur serveur'))
         return;
       }
       setPosts(posts.map(p => p.id === editingPost.id ? {
