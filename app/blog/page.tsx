@@ -1,5 +1,6 @@
-'use client';
+"use client";
 import { useState, useRef, useEffect, ReactNode } from 'react';
+import Link from 'next/link';
 
 const C = { cream: '#FFF1E8', peachLight: '#FFDBC2', peach: '#FFBF92', crimson: '#680404', dark: '#3d0202' };
 
@@ -108,7 +109,9 @@ export default function BlogPage() {
                         </div>
                         <h3 style={{ fontFamily: "Fraunces, Georgia, serif", fontSize: '1.1rem', fontWeight: 700, color: C.crimson, lineHeight: 1.35, marginBottom: 12 }}>{post.title}</h3>
                         <p style={{ color: `${C.dark}65`, fontSize: '0.88rem', lineHeight: 1.7, fontStyle: 'italic' }}>{post.excerpt}</p>
-                        <div style={{ marginTop: 20, fontSize: '0.62rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: C.crimson }}>Lire →</div>
+                        <Link href={`/blog/${post.id}`} style={{ display: 'inline-block', marginTop: 20, fontSize: '0.62rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: C.crimson, textDecoration: 'none' }}>
+                          Lire →
+                        </Link>
                       </div>
                     </div>
                   </Reveal>
