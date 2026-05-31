@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
-const supabase = getSupabaseAdmin()
+function createSupabase() {
+  return getSupabaseAdmin()
+}
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params
+  const supabase = createSupabase()
   const { data, error } = await supabase
     .from('formations')
     .select('*')
@@ -36,6 +39,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     image_url,
   } = body
 
+  const supabase = createSupabase()
   const { data, error } = await supabase
     .from('formations')
     .update({
@@ -66,6 +70,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
 
 export async function DELETE(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params
+  const supabase = createSupabase()
   const { error } = await supabase
     .from('formations')
     .delete()

@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
-const supabase = getSupabaseAdmin()
+function createSupabase() {
+  return getSupabaseAdmin()
+}
 
 export async function GET() {
+  const supabase = createSupabase()
   const { data, error } = await supabase
     .from('formations')
     .select('*')
@@ -37,6 +40,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Titre, description et lien Stripe sont requis.' }, { status: 400 })
   }
 
+  const supabase = createSupabase()
   const { data, error } = await supabase
     .from('formations')
     .insert({

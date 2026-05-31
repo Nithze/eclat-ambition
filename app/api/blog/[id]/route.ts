@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
-const supabase = getSupabaseAdmin()
+function createSupabase() {
+  return getSupabaseAdmin()
+}
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params
@@ -9,6 +11,8 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
   if (!id || typeof id !== 'string' || !/^[-a-fA-F0-9]{36}$/.test(id)) {
     return NextResponse.json({ error: 'ID invalide' }, { status: 400 })
   }
+
+  const supabase = createSupabase()
   const { data, error } = await supabase
     .from('blog_posts')
     .select('*')
@@ -16,7 +20,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
     .single()
 
   if (error) {
-    console.error('Erreur GET blog_posts/[id]:', error)
+    console.error('Erreur GET blog_posts/[id]:', { id, error })
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
@@ -60,6 +64,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   }
   if (position != null) updatePayload.position = Number(position) || 0
 
+  const supabase = createSupabase()
   const { data, error } = await supabase
     .from('blog_posts')
     .update(updatePayload)
@@ -68,7 +73,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     .single()
 
   if (error || !data) {
-    console.error('Erreur PATCH blog_posts/[id]:', error)
+    console.error('Erreur PATCH blog_posts/[id]:', { id, error })
     return NextResponse.json({ error: error?.message || 'Erreur de mise à jour.' }, { status: 500 })
   }
 
@@ -80,13 +85,15 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
   if (!id || typeof id !== 'string' || !/^[-a-fA-F0-9]{36}$/.test(id)) {
     return NextResponse.json({ error: 'ID invalide' }, { status: 400 })
   }
+
+  const supabase = createSupabase()
   const { error } = await supabase
     .from('blog_posts')
     .delete()
     .eq('id', id)
 
   if (error) {
-    console.error('Erreur DELETE blog_posts/[id]:', error)
+    console.error('Erreur DELETE blog_posts/[id]:', { id, error })
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 

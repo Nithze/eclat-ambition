@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
-const supabase = getSupabaseAdmin()
+function createSupabase() {
+  return getSupabaseAdmin()
+}
 
 export async function GET() {
+  const supabase = createSupabase()
   const { data, error } = await supabase
     .from('blog_posts')
     .select('*')
@@ -38,6 +41,7 @@ export async function POST(request: NextRequest) {
     position: Number(position) || 0,
   }
 
+  const supabase = createSupabase()
   const { data, error } = await supabase
     .from('blog_posts')
     .insert(insertPayload)
