@@ -41,14 +41,41 @@ function Reveal({ children, delay = 0, dir = 'up' }: { children: React.ReactNode
 
 const MARQUEE = ['Revente Numérique', 'Développement Personnel', 'Empire Digital', 'Lifestyle Élégant', 'Ambition Sans Limites', 'Éclat & Audace'];
 
-const POSTS = [
-  { id: 1, cat: 'Business', title: 'Les 7 secrets de la revente numérique en 2025', excerpt: 'Découvrez les stratégies qui ont transformé des amateurs en experts de la revente digitale.', date: '15 Jan 2025', time: '5 min', hue: '10' },
-  { id: 2, cat: 'Lifestyle', title: 'Comment créer une routine matinale de milliardaire', excerpt: 'La discipline est la clé du succès. Voici comment structurer vos matinées pour maximiser votre potentiel.', date: '08 Jan 2025', time: '7 min', hue: '25' },
-  { id: 3, cat: 'Mindset', title: 'Automatiser ses revenus : le guide ultime', excerpt: "L'automatisation n'est pas un mythe. Découvrez comment faire travailler votre argent pendant que vous dormez.", date: '02 Jan 2025', time: '10 min', hue: '35' },
-];
+interface BlogPreview { id: string; cat: string; title: string; excerpt: string; date: string; time: string; hue: string; position?: number; }
 
 export default function Home() {
   const [mouse, setMouse] = useState({ x: 0, y: 0 });
+  const [posts, setPosts] = useState<BlogPreview[]>([]);
+  const [loadingPosts, setLoadingPosts] = useState(true);
+
+  useEffect(() => {
+    async function loadPosts() {
+      try {
+        const response = await fetch('/api/blog');
+        const data = await response.json();
+
+        if (response.ok && Array.isArray(data)) {
+          setPosts(data.slice(0, 3).map((post: any) => ({
+            id: String(post.id),
+            cat: post.category || 'Business',
+            title: post.title || '',
+            excerpt: post.excerpt || '',
+            date: post.published_at
+              ? new Date(post.published_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+              : post.date || '',
+            time: post.read_time || post.readTime || '5 min',
+            hue: post.hue != null ? String(post.hue) : String(Math.floor(Math.random() * 40) + 10),
+            position: typeof post.position === 'number' ? post.position : undefined,
+          })));
+        }
+      } catch (error) {
+        console.error('Erreur chargement preview blog:', error);
+      } finally {
+        setLoadingPosts(false);
+      }
+    }
+    loadPosts();
+  }, []);
   const [ready, setReady] = useState(false);
   const [email, setEmail] = useState('');
 
@@ -179,7 +206,7 @@ export default function Home() {
           </Reveal>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 28 }}>
-            {POSTS.map((post, i) => (
+            {posts.length > 0 ? posts.map((post, i) => (
               <Reveal key={post.id} delay={i * 0.14}>
                 <Link href={`/blog/${post.id}`} style={{ textDecoration: 'none', display: 'block' }}>
                   <div className="card-hover" style={{ background: C.cream, overflow: 'hidden', borderLeft: `3px solid ${C.crimson}` }}>
@@ -201,7 +228,11 @@ export default function Home() {
                   </div>
                 </Link>
               </Reveal>
-            ))}
+            )) : (
+              <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '80px 0', color: `${C.crimson}60`, fontStyle: 'italic' }}>
+                {loadingPosts ? 'Chargement des articles...' : 'Aucun article disponible pour le moment.'}
+              </div>
+            )}
           </div>
 
           <Reveal delay={0.4}>
