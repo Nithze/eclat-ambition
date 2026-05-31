@@ -10,7 +10,7 @@ const SECTIONS = [
   { name: 'Formation', href: '/formation', description: 'Gestion des formations' },
 ];
 
-interface Post { id: string; category: string; title: string; excerpt: string; content: string; date: string; readTime: string; hue?: number; position?: number; }
+interface Post { id: string; category: string; title: string; excerpt: string; content: string; date: string; readTime: string; hue?: number; position?: number; image_url?: string; }
 
 interface Formation {
   id: string;
@@ -93,7 +93,7 @@ export default function AdminPage() {
   const [formations, setFormations] = useState<Formation[]>([]);
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [editingFormation, setEditingFormation] = useState<Formation | null>(null);
-  const [form, setForm] = useState({ title: '', category: 'Business', excerpt: '', content: '', position: 0 });
+  const [form, setForm] = useState({ title: '', category: 'Business', excerpt: '', content: '', image_url: '', position: 0 });
   const [formationForm, setFormationForm] = useState({
     title: '',
     subtitle: '',
@@ -139,6 +139,7 @@ export default function AdminPage() {
           title: post.title || '',
           excerpt: post.excerpt || '',
           content: post.content || '',
+          image_url: post.image_url || post.imageUrl || undefined,
           date: post.published_at
             ? new Date(post.published_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
             : post.date || '',
@@ -244,7 +245,8 @@ export default function AdminPage() {
             position: typeof form.position === 'number' ? form.position : 0,
             readTime,
           }
-          if (form.content && form.content.trim() !== '') payload.content = form.content
+          if (form.content && form.content.trim() !== '') payload.content = form.content.trim()
+          if (form.image_url && form.image_url.trim() !== '') payload.image_url = form.image_url.trim()
           return payload
         })()),
       });
@@ -261,6 +263,7 @@ export default function AdminPage() {
         title: data.title,
         excerpt: data.excerpt,
         content: data.content || form.content,
+        image_url: data.image_url || form.image_url || undefined,
         date: data.published_at
           ? new Date(data.published_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
           : new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }),
@@ -268,7 +271,7 @@ export default function AdminPage() {
         position: typeof data.position === 'number' ? data.position : form.position,
         hue: Math.floor(Math.random() * 40) + 5,
       }, ...posts].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)));
-      setForm({ title: '', category: 'Business', excerpt: '', content: '', position: 0 });
+      setForm({ title: '', category: 'Business', excerpt: '', content: '', image_url: '', position: 0 });
     } catch (error) {
       console.error('Erreur ajout article:', error);
     }
@@ -290,7 +293,7 @@ export default function AdminPage() {
 
   const startEdit = (post: Post) => {
     setEditingPost(post);
-    setForm({ title: post.title, category: post.category, excerpt: post.excerpt, content: post.content || '', position: post.position ?? 0 });
+    setForm({ title: post.title, category: post.category, excerpt: post.excerpt, content: post.content || '', image_url: post.image_url || '', position: post.position ?? 0 });
   };
 
   const saveEdit = async () => {
@@ -308,7 +311,8 @@ export default function AdminPage() {
             position: typeof form.position === 'number' ? form.position : 0,
             readTime,
           }
-          if (form.content && form.content.trim() !== '') payload.content = form.content
+          if (form.content && form.content.trim() !== '') payload.content = form.content.trim()
+          if (form.image_url && form.image_url.trim() !== '') payload.image_url = form.image_url.trim()
           return payload
         })()),
       });
@@ -327,7 +331,7 @@ export default function AdminPage() {
         position: typeof data.position === 'number' ? data.position : form.position,
       } : p).sort((a, b) => (a.position ?? 0) - (b.position ?? 0)));
       setEditingPost(null);
-      setForm({ title: '', category: 'Business', excerpt: '', content: '', position: 0 });
+      setForm({ title: '', category: 'Business', excerpt: '', content: '', image_url: '', position: 0 });
     } catch (error) {
       console.error('Erreur mise à jour article:', error);
     }
@@ -546,6 +550,13 @@ export default function AdminPage() {
             <option value="Mindset">Mindset</option>
           </select>
           <input
+            type="url"
+            placeholder="URL de l'image (optionnel)"
+            value={form.image_url}
+            onChange={(e) => setForm({ ...form, image_url: e.target.value })}
+            style={{ padding: 12, borderRadius: 4, border: `1px solid ${C.peach}`, fontSize: '1rem' }}
+          />
+          <input
             type="number"
             min={0}
             placeholder="Position d'affichage"
@@ -574,7 +585,7 @@ export default function AdminPage() {
             </button>
             {editingPost && (
               <button
-                onClick={() => { setEditingPost(null); setForm({ title: '', category: 'Business', excerpt: '', content: '', position: 0 }); }}
+                onClick={() => { setEditingPost(null); setForm({ title: '', category: 'Business', excerpt: '', content: '', image_url: '', position: 0 }); }}
                 style={{ background: C.peach, color: C.dark, padding: '12px 24px', borderRadius: 8, border: 'none', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer' }}
               >
                 Annuler
@@ -918,7 +929,7 @@ export default function AdminPage() {
               </>
             )}
             <button
-              onClick={() => { setSelectedSection(null); setEditingPost(null); setEditingFormation(null); setForm({ title: '', category: 'Business', excerpt: '', content: '', position: 0 }); setFormationForm({ title: '', subtitle: '', description: '', price: 0, originalPrice: 0, duration: '', level: '', stripeLink: '', modules: [''], features: [''] }); }}
+              onClick={() => { setSelectedSection(null); setEditingPost(null); setEditingFormation(null); setForm({ title: '', category: 'Business', excerpt: '', content: '', image_url: '', position: 0 }); setFormationForm({ title: '', subtitle: '', description: '', price: 0, originalPrice: 0, duration: '', level: '', stripeLink: '', modules: [''], features: [''] }); }}
               style={{ marginTop: 24, background: C.crimson, color: C.cream, padding: '12px 24px', borderRadius: 8, border: 'none', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer' }}
             >
               Fermer

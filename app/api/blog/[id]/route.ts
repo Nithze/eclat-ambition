@@ -34,20 +34,31 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
 
   // build update payload and avoid sending empty strings
   const updatePayload: Record<string, unknown> = {}
-  if (title != null) updatePayload.title = String(title)
-  if (category != null && String(category).trim() !== '') updatePayload.category = String(category)
-  if (excerpt != null) updatePayload.excerpt = String(excerpt)
-  if (content != null) {
-    if (String(content).trim() !== '') {
-      updatePayload.content = String(content)
-    } else {
-      updatePayload.content = null
-    }
+  if (title != null) {
+    const trimmedTitle = String(title).trim()
+    if (trimmedTitle) updatePayload.title = trimmedTitle
   }
-  if (readTime != null && String(readTime).trim() !== '') updatePayload.read_time = String(readTime)
-  if (image_url != null && String(image_url).trim() !== '') updatePayload.image_url = String(image_url)
-  if (typeof position === 'number') updatePayload.position = position
-  updatePayload.updated_at = new Date().toISOString()
+  if (category != null) {
+    const trimmedCategory = String(category).trim()
+    updatePayload.category = trimmedCategory !== '' ? trimmedCategory : 'Business'
+  }
+  if (excerpt != null) {
+    const trimmedExcerpt = String(excerpt).trim()
+    if (trimmedExcerpt) updatePayload.excerpt = trimmedExcerpt
+  }
+  if (content != null) {
+    const trimmedContent = String(content).trim()
+    updatePayload.content = trimmedContent !== '' ? trimmedContent : null
+  }
+  if (readTime != null) {
+    const trimmedReadTime = String(readTime).trim()
+    updatePayload.read_time = trimmedReadTime !== '' ? trimmedReadTime : null
+  }
+  if (image_url != null) {
+    const trimmedImageUrl = String(image_url).trim()
+    updatePayload.image_url = trimmedImageUrl !== '' ? trimmedImageUrl : null
+  }
+  if (position != null) updatePayload.position = Number(position) || 0
 
   const { data, error } = await supabase
     .from('blog_posts')

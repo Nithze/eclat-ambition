@@ -22,19 +22,20 @@ export async function POST(request: NextRequest) {
   const body = await request.json()
   const { title, category, excerpt, content, readTime, image_url, position } = body
 
-  if (!title || !excerpt) {
+  const sanitizedTitle = String(title || '').trim()
+  const sanitizedExcerpt = String(excerpt || '').trim()
+  if (!sanitizedTitle || !sanitizedExcerpt) {
     return NextResponse.json({ error: 'Le titre et l’extrait sont requis.' }, { status: 400 })
   }
 
-  // sanitize payload: never send empty strings for optional fields
   const insertPayload: Record<string, unknown> = {
-    title: String(title),
-    category: category && String(category).trim() !== '' ? String(category) : 'Business',
-    excerpt: String(excerpt),
-    content: content != null && String(content).trim() !== '' ? String(content) : null,
-    read_time: readTime != null && String(readTime).trim() !== '' ? String(readTime) : null,
-    image_url: image_url != null && String(image_url).trim() !== '' ? String(image_url) : null,
-    position: typeof position === 'number' ? position : 0,
+    title: sanitizedTitle,
+    category: category != null && String(category).trim() !== '' ? String(category).trim() : 'Business',
+    excerpt: sanitizedExcerpt,
+    content: content != null && String(content).trim() !== '' ? String(content).trim() : null,
+    read_time: readTime != null && String(readTime).trim() !== '' ? String(readTime).trim() : null,
+    image_url: image_url != null && String(image_url).trim() !== '' ? String(image_url).trim() : null,
+    position: Number(position) || 0,
   }
 
   const { data, error } = await supabase
