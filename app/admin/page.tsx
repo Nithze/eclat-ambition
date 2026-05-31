@@ -5,7 +5,6 @@ import Link from 'next/link';
 const C = { cream: '#FFF1E8', peachLight: '#FFDBC2', peach: '#FFBF92', crimson: '#680404', dark: '#3d0202' };
 
 const SECTIONS = [
-  { name: 'Accueil', href: '/', description: 'Page d\'accueil principale' },
   { name: 'Blog', href: '/blog', description: 'Gestion des articles de blog' },
   { name: 'Formation', href: '/formation', description: 'Gestion des formations' },
 ];
