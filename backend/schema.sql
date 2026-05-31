@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS blog_posts (
     published_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    position INT NOT NULL DEFAULT 0,
     INDEX idx_blog_posts_category (category),
     INDEX idx_blog_posts_published_at (published_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

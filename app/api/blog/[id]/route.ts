@@ -22,19 +22,25 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
   const { id } = params
   const body = await request.json()
-  const { title, category, excerpt, content, readTime, image_url } = body
+  const { title, category, excerpt, content, readTime, image_url, position } = body
+
+  const updatePayload: Record<string, unknown> = {
+    title,
+    category,
+    excerpt,
+    content,
+    read_time: readTime,
+    image_url,
+    updated_at: new Date().toISOString(),
+  }
+
+  if (typeof position === 'number') {
+    updatePayload.position = position
+  }
 
   const { data, error } = await supabase
     .from('blog_posts')
-    .update({
-      title,
-      category,
-      excerpt,
-      content,
-      read_time: readTime,
-      image_url,
-      updated_at: new Date().toISOString(),
-    })
+    .update(updatePayload)
     .eq('id', id)
     .select('*')
     .single()

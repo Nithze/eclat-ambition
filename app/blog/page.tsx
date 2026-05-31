@@ -18,7 +18,7 @@ function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }
   return <div ref={ref}>{children}</div>;
 }
 
-interface Post { id: string; category: string; title: string; excerpt: string; date: string; readTime: string; hue?: number; }
+interface Post { id: string; category: string; title: string; excerpt: string; date: string; readTime: string; hue?: number; position?: number; }
 const INIT_POSTS: Post[] = [
   { id: 1, category: 'Business', title: 'Les 7 secrets de la revente numérique en 2025', excerpt: 'Découvrez les stratégies qui ont transformé des amateurs en experts de la revente digitale avec élégance et méthode.', date: '15 Jan 2025', readTime: '5 min', hue: 10 },
   { id: 2, category: 'Lifestyle', title: 'Comment créer une routine matinale de milliardaire', excerpt: 'La discipline est la clé du succès. Voici comment structurer vos matinées pour maximiser votre potentiel et votre énergie.', date: '08 Jan 2025', readTime: '7 min', hue: 22 },
@@ -47,6 +47,7 @@ export default function BlogPage() {
               ? new Date(post.published_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
               : post.date || '',
             readTime: post.read_time || post.readTime || '5 min',
+            position: typeof post.position === 'number' ? post.position : undefined,
             hue: typeof post.hue === 'number' ? post.hue : Math.floor(Math.random() * 40) + 5,
           })));
         } else {
@@ -100,8 +101,11 @@ export default function BlogPage() {
                   <Reveal key={post.id} delay={i * 0.08}>
                     <div className="card-hover" style={{ background: C.cream, borderLeft: `3px solid ${C.crimson}`, overflow: 'hidden' }}>
                       <div style={{ height: 180, background: `hsl(${post.hue ?? 15}, 60%, ${92 - (i % 3) * 4}%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-                        <span style={{ fontFamily: "Fraunces, Georgia, serif", fontSize: '6rem', color: `${C.crimson}14`, fontStyle: 'italic', fontWeight: 900 }}>{String(post.id).padStart(2,'0')}</span>
+                        <span style={{ fontFamily: "Fraunces, Georgia, serif", fontSize: '6rem', color: `${C.crimson}14`, fontStyle: 'italic', fontWeight: 900 }}>{String(post.position && post.position > 0 ? post.position : i + 1).padStart(2, '0')}</span>
                         <span style={{ position: 'absolute', top: 14, left: 14, fontSize: '0.58rem', letterSpacing: '0.15em', textTransform: 'uppercase', background: C.crimson, color: C.cream, padding: '5px 12px' }}>{post.category}</span>
+                      </div>
+                      <div style={{ position: 'absolute', top: 14, right: 14, fontSize: '0.75rem', letterSpacing: '0.15em', textTransform: 'uppercase', background: C.peach, color: C.dark, padding: '6px 10px', borderRadius: 4 }}>
+                        {String(post.position && post.position > 0 ? post.position : i + 1).padStart(2, '0')}
                       </div>
                       <div style={{ padding: '28px 28px 32px' }}>
                         <div style={{ fontSize: '0.62rem', letterSpacing: '0.15em', textTransform: 'uppercase', color: `${C.crimson}55`, marginBottom: 12, display: 'flex', gap: 10 }}>

@@ -10,7 +10,7 @@ const SECTIONS = [
   { name: 'Formation', href: '/formation', description: 'Gestion des formations' },
 ];
 
-interface Post { id: string; category: string; title: string; excerpt: string; content: string; date: string; readTime: string; hue?: number; }
+interface Post { id: string; category: string; title: string; excerpt: string; content: string; date: string; readTime: string; hue?: number; position?: number; }
 
 interface Formation {
   id: string;
@@ -93,7 +93,7 @@ export default function AdminPage() {
   const [formations, setFormations] = useState<Formation[]>([]);
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [editingFormation, setEditingFormation] = useState<Formation | null>(null);
-  const [form, setForm] = useState({ title: '', category: 'Business', excerpt: '', content: '' });
+  const [form, setForm] = useState({ title: '', category: 'Business', excerpt: '', content: '', position: 0 });
   const [formationForm, setFormationForm] = useState({
     title: '',
     subtitle: '',
@@ -143,6 +143,7 @@ export default function AdminPage() {
             ? new Date(post.published_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
             : post.date || '',
           readTime: post.read_time || post.readTime || '5 min',
+          position: typeof post.position === 'number' ? Number(post.position) : 0,
           hue: typeof post.hue === 'number' ? post.hue : Math.floor(Math.random() * 40) + 5,
         })));
       } else {
@@ -240,6 +241,7 @@ export default function AdminPage() {
           excerpt: form.excerpt,
           content: form.content,
           readTime: `${Math.max(1, Math.ceil(form.content.split(' ').length / 200))} min`,
+          position: form.position,
         }),
       });
       const data = await response.json();
@@ -258,9 +260,10 @@ export default function AdminPage() {
           ? new Date(data.published_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
           : new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }),
         readTime: data.read_time || `${Math.max(1, Math.ceil(form.content.split(' ').length / 200))} min`,
+        position: typeof data.position === 'number' ? data.position : form.position,
         hue: Math.floor(Math.random() * 40) + 5,
-      }, ...posts]);
-      setForm({ title: '', category: 'Business', excerpt: '', content: '' });
+      }, ...posts].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)));
+      setForm({ title: '', category: 'Business', excerpt: '', content: '', position: 0 });
     } catch (error) {
       console.error('Erreur ajout article:', error);
     }
@@ -282,7 +285,7 @@ export default function AdminPage() {
 
   const startEdit = (post: Post) => {
     setEditingPost(post);
-    setForm({ title: post.title, category: post.category, excerpt: post.excerpt, content: post.content || '' });
+    setForm({ title: post.title, category: post.category, excerpt: post.excerpt, content: post.content || '', position: post.position ?? 0 });
   };
 
   const saveEdit = async () => {
@@ -297,6 +300,7 @@ export default function AdminPage() {
           excerpt: form.excerpt,
           content: form.content,
           readTime: `${Math.max(1, Math.ceil(form.content.split(' ').length / 200))} min`,
+          position: form.position,
         }),
       });
       const data = await response.json();
@@ -310,9 +314,10 @@ export default function AdminPage() {
         category: data.category,
         excerpt: data.excerpt,
         content: data.content || form.content,
-      } : p));
+        position: typeof data.position === 'number' ? data.position : form.position,
+      } : p).sort((a, b) => (a.position ?? 0) - (b.position ?? 0)));
       setEditingPost(null);
-      setForm({ title: '', category: 'Business', excerpt: '', content: '' });
+      setForm({ title: '', category: 'Business', excerpt: '', content: '', position: 0 });
     } catch (error) {
       console.error('Erreur mise à jour article:', error);
     }
@@ -530,6 +535,14 @@ export default function AdminPage() {
             <option value="Lifestyle">Lifestyle</option>
             <option value="Mindset">Mindset</option>
           </select>
+          <input
+            type="number"
+            min={0}
+            placeholder="Position d'affichage"
+            value={form.position}
+            onChange={(e) => setForm({ ...form, position: Number(e.target.value) })}
+            style={{ padding: 12, borderRadius: 4, border: `1px solid ${C.peach}`, fontSize: '1rem' }}
+          />
           <textarea
             placeholder="Extrait de l'article"
             value={form.excerpt}
@@ -551,7 +564,7 @@ export default function AdminPage() {
             </button>
             {editingPost && (
               <button
-                onClick={() => { setEditingPost(null); setForm({ title: '', category: 'Business', excerpt: '', content: '' }); }}
+                onClick={() => { setEditingPost(null); setForm({ title: '', category: 'Business', excerpt: '', content: '', position: 0 }); }}
                 style={{ background: C.peach, color: C.dark, padding: '12px 24px', borderRadius: 8, border: 'none', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer' }}
               >
                 Annuler
@@ -567,14 +580,15 @@ export default function AdminPage() {
           <div key={post.id} style={{ background: 'white', padding: 20, borderRadius: 8, boxShadow: `0 2px 8px ${C.crimson}10`, border: `1px solid ${C.peachLight}` }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div style={{ flex: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8, flexWrap: 'wrap' }}>
                   <span style={{ background: C.peach, color: C.dark, padding: '4px 8px', borderRadius: 4, fontSize: '0.8rem', fontWeight: 500 }}>{post.category}</span>
+                  <span style={{ background: `${C.crimson}10`, color: C.dark, padding: '4px 8px', borderRadius: 4, fontSize: '0.8rem', fontWeight: 500 }}>Ordre {post.position ?? 0}</span>
                   <span style={{ color: `${C.dark}60`, fontSize: '0.9rem' }}>{post.date} • {post.readTime}</span>
                 </div>
                 <h4 style={{ color: C.dark, marginBottom: 8 }}>{post.title}</h4>
                 <p style={{ color: `${C.dark}70` }}>{post.excerpt}</p>
               </div>
-              <div style={{ display: 'flex', gap: 8, marginLeft: 16 }}>
+              <div style={{ display: 'flex', gap: 8, marginLeft: 16, flexWrap: 'wrap', alignItems: 'center' }}>
                 <button
                   onClick={() => startEdit(post)}
                   style={{ background: C.peach, color: C.dark, padding: '6px 12px', borderRadius: 4, border: 'none', fontSize: '0.8rem', cursor: 'pointer' }}
@@ -894,7 +908,7 @@ export default function AdminPage() {
               </>
             )}
             <button
-              onClick={() => { setSelectedSection(null); setEditingPost(null); setEditingFormation(null); setForm({ title: '', category: 'Business', excerpt: '', content: '' }); setFormationForm({ title: '', subtitle: '', description: '', price: 0, originalPrice: 0, duration: '', level: '', stripeLink: '', modules: [''], features: [''] }); }}
+              onClick={() => { setSelectedSection(null); setEditingPost(null); setEditingFormation(null); setForm({ title: '', category: 'Business', excerpt: '', content: '', position: 0 }); setFormationForm({ title: '', subtitle: '', description: '', price: 0, originalPrice: 0, duration: '', level: '', stripeLink: '', modules: [''], features: [''] }); }}
               style={{ marginTop: 24, background: C.crimson, color: C.cream, padding: '12px 24px', borderRadius: 8, border: 'none', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer' }}
             >
               Fermer

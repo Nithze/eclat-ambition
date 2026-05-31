@@ -7,6 +7,7 @@ export async function GET() {
   const { data, error } = await supabase
     .from('blog_posts')
     .select('*')
+    .order('position', { ascending: true })
     .order('published_at', { ascending: false })
 
   if (error) {
@@ -19,7 +20,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const body = await request.json()
-  const { title, category, excerpt, content, readTime, image_url } = body
+  const { title, category, excerpt, content, readTime, image_url, position } = body
 
   if (!title || !excerpt) {
     return NextResponse.json({ error: 'Le titre et l’extrait sont requis.' }, { status: 400 })
@@ -35,6 +36,7 @@ export async function POST(request: NextRequest) {
       read_time: readTime || '',
       image_url: image_url || null,
       published_at: new Date().toISOString(),
+      position: typeof position === 'number' ? position : 0,
     })
     .select('*')
     .single()
