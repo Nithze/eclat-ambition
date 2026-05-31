@@ -28,9 +28,9 @@ interface Formation {
 }
 
 const INIT_POSTS: Post[] = [
-  { id: 1, category: 'Business', title: 'Les 7 secrets de la revente numérique en 2025', excerpt: 'Découvrez les stratégies qui ont transformé des amateurs en experts de la revente digitale avec élégance et méthode.', date: '15 Jan 2025', readTime: '5 min', hue: 10 },
-  { id: 2, category: 'Lifestyle', title: 'Comment créer une routine matinale de milliardaire', excerpt: 'La discipline est la clé du succès. Voici comment structurer vos matinées pour maximiser votre potentiel et votre énergie.', date: '08 Jan 2025', readTime: '7 min', hue: 22 },
-  { id: 3, category: 'Mindset', title: "Automatiser ses revenus : le guide ultime", excerpt: "L'automatisation n'est pas un mythe. Découvrez comment faire travailler votre argent pendant que vous dormez.", date: '02 Jan 2025', readTime: '10 min', hue: 35 },
+  { id: '1', category: 'Business', title: 'Les 7 secrets de la revente numérique en 2025', excerpt: 'Découvrez les stratégies qui ont transformé des amateurs en experts de la revente digitale avec élégance et méthode.', content: '', date: '15 Jan 2025', readTime: '5 min', hue: 10 },
+  { id: '2', category: 'Lifestyle', title: 'Comment créer une routine matinale de milliardaire', excerpt: 'La discipline est la clé du succès. Voici comment structurer vos matinées pour maximiser votre potentiel et votre énergie.', content: '', date: '08 Jan 2025', readTime: '7 min', hue: 22 },
+  { id: '3', category: 'Mindset', title: "Automatiser ses revenus : le guide ultime", excerpt: "L'automatisation n'est pas un mythe. Découvrez comment faire travailler votre argent pendant que vous dormez.", content: '', date: '02 Jan 2025', readTime: '10 min', hue: 35 },
 ];
 
 const DEFAULT_FORMATIONS: Formation[] = [

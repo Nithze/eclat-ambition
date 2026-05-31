@@ -3,8 +3,8 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
 const supabase = getSupabaseAdmin()
 
-export async function GET(_request: NextRequest, { params }: { params: { id: string } }) {
-  const { id } = params
+export async function GET(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const { id } = await context.params
   const { data, error } = await supabase
     .from('blog_posts')
     .select('*')
@@ -19,8 +19,8 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
   return NextResponse.json(data)
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
-  const { id } = params
+export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const { id } = await context.params
   const body = await request.json()
   const { title, category, excerpt, content, readTime, image_url, position } = body
 
@@ -53,8 +53,8 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   return NextResponse.json(data)
 }
 
-export async function DELETE(_request: NextRequest, { params }: { params: { id: string } }) {
-  const { id } = params
+export async function DELETE(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const { id } = await context.params
   const { error } = await supabase
     .from('blog_posts')
     .delete()
