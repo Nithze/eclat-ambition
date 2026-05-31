@@ -16,11 +16,14 @@ type Post = {
 
 async function getPost(id: string) {
   const supabase = getSupabaseAdmin()
+  console.error('[blog] fetching id:', id)
   const { data, error } = await supabase
     .from('blog_posts')
     .select('*')
     .eq('id', id)
     .single()
+
+  console.error('[blog] supabase result:', { id, hasData: !!data, error: error?.message })
 
   if (error) {
     console.error('Erreur fetch post blog_posts/[id]:', { id, error })
