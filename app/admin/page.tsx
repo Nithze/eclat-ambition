@@ -273,7 +273,7 @@ export default function AdminPage() {
 
   const deletePost = async (id: string) => {
     try {
-      const response = await fetch(`/api/blog/${id}`, { method: 'DELETE' });
+      const response = await fetch(`/api/admin/blog/${id}`, { method: 'DELETE' });
       if (!response.ok) {
         const data = await response.json();
         console.error('Erreur suppression article:', data.error);
@@ -293,7 +293,7 @@ export default function AdminPage() {
   const saveEdit = async () => {
     if (!editingPost || !form.title || !form.excerpt) return;
     try {
-      const response = await fetch(`/api/blog/${editingPost.id}`, {
+      const response = await fetch(`/api/admin/blog/${editingPost.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify((() => {
