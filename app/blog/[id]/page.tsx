@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getSupabaseAdmin } from '@/lib/supabase-admin'
+import { getSupabaseClient } from '@/lib/supabase'
 
 type Props = { params: { id: string } }
 
@@ -15,22 +15,19 @@ type Post = {
 }
 
 async function getPost(id: string) {
-  const supabase = getSupabaseAdmin()
-  console.error('[blog] fetching id:', id)
+  const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('blog_posts')
     .select('*')
     .eq('id', id)
     .single()
 
-  console.error('[blog] supabase result:', { id, hasData: !!data, error: error?.message })
-
-  if (error) {
+  if (error || !data) {
     console.error('Erreur fetch post blog_posts/[id]:', { id, error })
-    throw new Error(error.message)
+    return null
   }
 
-  return data as Post | null
+  return data as Post
 }
 
 export default async function BlogPostPage({ params }: Props) {
