@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getSupabaseClient } from '@/lib/supabase'
 
-type Props = { params: { id: string } }
+type Props = { params: Promise<{ id: string }> }
 
 type Post = {
   id: string
@@ -31,8 +31,8 @@ async function getPost(id: string) {
 }
 
 export default async function BlogPostPage({ params }: Props) {
-  const { id } = params
-  if (!id || typeof id !== 'string' || !/^[-a-fA-F0-9]{36}$/.test(id)) {
+  const { id } = await params
+  if (!id || typeof id !== 'string') {
     notFound()
   }
 
