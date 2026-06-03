@@ -16,6 +16,7 @@ html { scroll-behavior: smooth; }
 
 body {
   font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 18px;
   background: #FFF1E8;
   color: #3d0202;
   overflow-x: hidden;

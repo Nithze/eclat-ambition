@@ -113,21 +113,42 @@ const DEFAULT_FORMATIONS: Formation[] = [
 ];
 
 export default function FormationPage() {
-  const [formations, setFormations] = useState<Formation[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('formations');
-      return saved ? JSON.parse(saved) : DEFAULT_FORMATIONS;
-    }
-    return DEFAULT_FORMATIONS;
-  });
+  const [formations, setFormations] = useState<Formation[]>(DEFAULT_FORMATIONS);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('formations');
-      if (saved) {
-        setFormations(JSON.parse(saved));
+    async function loadFormations() {
+      try {
+        const response = await fetch('/api/formations');
+        const data = await response.json();
+
+        if (response.ok && Array.isArray(data)) {
+          setFormations(data.map((item: any) => ({
+            id: String(item.id),
+            title: item.title || '',
+            subtitle: item.subtitle || '',
+            description: item.description || '',
+            price: Number(item.price) || 0,
+            originalPrice: item.original_price != null ? Number(item.original_price) : undefined,
+            duration: item.duration || '',
+            level: item.level || '',
+            stripeLink: item.stripe_link || '',
+            modules: Array.isArray(item.modules) ? item.modules : item.modules ? JSON.parse(item.modules) : [],
+            features: Array.isArray(item.features) ? item.features : item.features ? JSON.parse(item.features) : [],
+            image: item.image_url || undefined,
+          })));
+        } else {
+          setFormations(DEFAULT_FORMATIONS);
+        }
+      } catch (error) {
+        console.error('Erreur chargement formations:', error);
+        setFormations(DEFAULT_FORMATIONS);
+      } finally {
+        setLoading(false);
       }
     }
+
+    loadFormations();
   }, []);
 
   return (

@@ -1,5 +1,6 @@
-'use client';
+"use client";
 import { useState, useRef, useEffect, ReactNode } from 'react';
+import Link from 'next/link';
 
 const C = { cream: '#FFF1E8', peachLight: '#FFDBC2', peach: '#FFBF92', crimson: '#680404', dark: '#3d0202' };
 
@@ -18,27 +19,46 @@ function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }
   return <div ref={ref}>{children}</div>;
 }
 
-interface Post { id: number; category: string; title: string; excerpt: string; date: string; readTime: string; hue?: number; }
-const INIT_POSTS: Post[] = [
-  { id: 1, category: 'Business', title: 'Les 7 secrets de la revente numérique en 2025', excerpt: 'Découvrez les stratégies qui ont transformé des amateurs en experts de la revente digitale avec élégance et méthode.', date: '15 Jan 2025', readTime: '5 min', hue: 10 },
-  { id: 2, category: 'Lifestyle', title: 'Comment créer une routine matinale de milliardaire', excerpt: 'La discipline est la clé du succès. Voici comment structurer vos matinées pour maximiser votre potentiel et votre énergie.', date: '08 Jan 2025', readTime: '7 min', hue: 22 },
-  { id: 3, category: 'Mindset', title: "Automatiser ses revenus : le guide ultime", excerpt: "L'automatisation n'est pas un mythe. Découvrez comment faire travailler votre argent pendant que vous dormez.", date: '02 Jan 2025', readTime: '10 min', hue: 35 },
-];
+interface Post { id: string; category: string; title: string; excerpt: string; date: string; readTime: string; hue?: number; position?: number; }
 const CATS = ['Tous', 'Business', 'Lifestyle', 'Mindset', 'Stratégie'];
 
 export default function BlogPage() {
-  const [posts, setPosts] = useState<Post[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('blog-posts');
-      return saved ? JSON.parse(saved) : INIT_POSTS;
-    }
-    return INIT_POSTS;
-  });
+  const [posts, setPosts] = useState<Post[]>([]);
   const [filter, setFilter] = useState('Tous');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    localStorage.setItem('blog-posts', JSON.stringify(posts));
-  }, [posts]);
+    async function loadPosts() {
+      try {
+        const response = await fetch('/api/blog');
+        const data = await response.json();
+
+        if (response.ok && Array.isArray(data)) {
+          setPosts(data.map((post: any) => ({
+            id: String(post.id),
+            category: post.category || 'Business',
+            title: post.title || '',
+            excerpt: post.excerpt || '',
+            date: post.published_at
+              ? new Date(post.published_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+              : post.date || '',
+            readTime: post.read_time || post.readTime || '5 min',
+            position: typeof post.position === 'number' ? post.position : undefined,
+            hue: typeof post.hue === 'number' ? post.hue : Math.floor(Math.random() * 40) + 5,
+          })));
+        } else {
+          setPosts([]);
+        }
+      } catch (error) {
+        console.error('Erreur chargement blog:', error);
+        setPosts([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadPosts();
+  }, []);
 
   const filtered = filter === 'Tous' ? posts : posts.filter(p => p.category === filter);
 
@@ -77,8 +97,11 @@ export default function BlogPage() {
                   <Reveal key={post.id} delay={i * 0.08}>
                     <div className="card-hover" style={{ background: C.cream, borderLeft: `3px solid ${C.crimson}`, overflow: 'hidden' }}>
                       <div style={{ height: 180, background: `hsl(${post.hue ?? 15}, 60%, ${92 - (i % 3) * 4}%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-                        <span style={{ fontFamily: "Fraunces, Georgia, serif", fontSize: '6rem', color: `${C.crimson}14`, fontStyle: 'italic', fontWeight: 900 }}>{String(post.id).padStart(2,'0')}</span>
+                        <span style={{ fontFamily: "Fraunces, Georgia, serif", fontSize: '6rem', color: `${C.crimson}14`, fontStyle: 'italic', fontWeight: 900 }}>{String(post.position && post.position > 0 ? post.position : i + 1).padStart(2, '0')}</span>
                         <span style={{ position: 'absolute', top: 14, left: 14, fontSize: '0.58rem', letterSpacing: '0.15em', textTransform: 'uppercase', background: C.crimson, color: C.cream, padding: '5px 12px' }}>{post.category}</span>
+                      </div>
+                      <div style={{ position: 'absolute', top: 14, right: 14, fontSize: '0.75rem', letterSpacing: '0.15em', textTransform: 'uppercase', background: C.peach, color: C.dark, padding: '6px 10px', borderRadius: 4 }}>
+                        {String(post.position && post.position > 0 ? post.position : i + 1).padStart(2, '0')}
                       </div>
                       <div style={{ padding: '28px 28px 32px' }}>
                         <div style={{ fontSize: '0.62rem', letterSpacing: '0.15em', textTransform: 'uppercase', color: `${C.crimson}55`, marginBottom: 12, display: 'flex', gap: 10 }}>
@@ -86,7 +109,9 @@ export default function BlogPage() {
                         </div>
                         <h3 style={{ fontFamily: "Fraunces, Georgia, serif", fontSize: '1.1rem', fontWeight: 700, color: C.crimson, lineHeight: 1.35, marginBottom: 12 }}>{post.title}</h3>
                         <p style={{ color: `${C.dark}65`, fontSize: '0.88rem', lineHeight: 1.7, fontStyle: 'italic' }}>{post.excerpt}</p>
-                        <div style={{ marginTop: 20, fontSize: '0.62rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: C.crimson }}>Lire →</div>
+                        <Link href={`/blog/${post.id}`} style={{ display: 'inline-block', marginTop: 20, fontSize: '0.62rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: C.crimson, textDecoration: 'none' }}>
+                          Lire →
+                        </Link>
                       </div>
                     </div>
                   </Reveal>

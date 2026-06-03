@@ -7,11 +7,10 @@ const C = { cream: '#FFF1E8', crimson: '#680404', dark: '#3d0202', peach: '#FFBF
 const LINKS = [
   { href: '/', label: 'Accueil' },
   { href: '/blog', label: 'Blog' },
-  { href: '/lifestyle', label: 'Lifestyle' },
-  { href: '/business-en-ligne', label: 'Business en ligne' },
+//{ href: '/lifestyle', label: 'Lifestyle' },
+//{ href: '/business-en-ligne', label: 'Business en ligne' },
   { href: '/formation', label: 'Formation' },
   { href: '/contact', label: 'Contact' },
-  { href: '/admin', label: 'Admin' },
 ];
 
 export default function Navbar() {
