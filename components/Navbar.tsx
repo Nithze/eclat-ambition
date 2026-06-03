@@ -11,7 +11,6 @@ const LINKS = [
   { href: '/business-en-ligne', label: 'Business en ligne' },
   { href: '/formation', label: 'Formation' },
   { href: '/contact', label: 'Contact' },
-  { href: '/admin', label: 'Admin' },
 ];
 
 export default function Navbar() {
