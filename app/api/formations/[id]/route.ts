@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
+import { requireAdmin } from '@/lib/auth'
 
 function createSupabase() {
   return getSupabaseAdmin()
@@ -23,6 +24,9 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
 }
 
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const unauthorized = requireAdmin(request)
+  if (unauthorized) return unauthorized
+
   const { id } = await context.params
   const body = await request.json()
   const {
@@ -68,7 +72,10 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   return NextResponse.json(data)
 }
 
-export async function DELETE(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const unauthorized = requireAdmin(request)
+  if (unauthorized) return unauthorized
+
   const { id } = await context.params
   const supabase = createSupabase()
   const { error } = await supabase

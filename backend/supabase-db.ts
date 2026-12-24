@@ -43,10 +43,6 @@ export async function getUserByName(name: string): Promise<User | null> {
     return null
   }
 
-  const user = data;
-  console.log('User found:', user);
-  console.log('Password from DB:', user?.password);
-
   return data
 }
 
@@ -103,9 +99,6 @@ export async function deleteUser(id: string): Promise<boolean> {
 
 export async function authenticateUser(name: string, password: string): Promise<User | null> {
   const user = await getUserByName(name);
-  console.log('User found:', user);
-  console.log('Password from DB:', user?.password);
-  console.log('Password received:', password);
 
   if (!user) {
     return null;
@@ -114,7 +107,6 @@ export async function authenticateUser(name: string, password: string): Promise<
   // Import bcrypt here to avoid circular dependencies
   const bcrypt = require('bcryptjs');
   const passwordMatches = await bcrypt.compare(password, user.password);
-  console.log('bcrypt.compare result:', passwordMatches);
 
   return passwordMatches ? user : null;
 }

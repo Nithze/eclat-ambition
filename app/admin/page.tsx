@@ -106,6 +106,17 @@ export default function AdminPage() {
   const [loginForm, setLoginForm] = useState({ name: '', password: '' });
   const [loadingContent, setLoadingContent] = useState(false);
 
+  const handleUnauthorized = (response: Response) => {
+    if (response.status !== 401) return false;
+
+    setAuthenticated(false);
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('admin-authenticated');
+      localStorage.removeItem('admin-name');
+    }
+    return true;
+  };
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const savedAuth = localStorage.getItem('admin-authenticated');
@@ -215,11 +226,17 @@ export default function AdminPage() {
     }
   };
 
-  const handleLogout = () => {
-    setAuthenticated(false);
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('admin-authenticated');
-      localStorage.removeItem('admin-name');
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/admin/logout', { method: 'POST' });
+    } catch (error) {
+      console.error('Erreur lors de la déconnexion admin:', error);
+    } finally {
+      setAuthenticated(false);
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('admin-authenticated');
+        localStorage.removeItem('admin-name');
+      }
     }
   };
 
@@ -244,6 +261,7 @@ export default function AdminPage() {
           return payload
         })()),
       });
+      if (handleUnauthorized(response)) return;
       const data = await response.json();
       if (!response.ok) {
         console.error('Erreur ajout article:', data.error);
@@ -274,6 +292,7 @@ export default function AdminPage() {
   const deletePost = async (id: string) => {
     try {
       const response = await fetch(`/api/admin/blog/${id}`, { method: 'DELETE' });
+      if (handleUnauthorized(response)) return;
       if (!response.ok) {
         const data = await response.json();
         console.error('Erreur suppression article:', data.error);
@@ -310,6 +329,7 @@ export default function AdminPage() {
           return payload
         })()),
       });
+      if (handleUnauthorized(response)) return;
       const data = await response.json();
       if (!response.ok) {
         console.error('Erreur mise à jour article:', data.error);
@@ -350,6 +370,7 @@ export default function AdminPage() {
           features: formationForm.features.filter(f => f.trim()),
         }),
       });
+      if (handleUnauthorized(response)) return;
       const data = await response.json();
       if (!response.ok) {
         console.error('Erreur ajout formation:', data.error);
@@ -389,6 +410,7 @@ export default function AdminPage() {
   const deleteFormation = async (id: string) => {
     try {
       const response = await fetch(`/api/formations/${id}`, { method: 'DELETE' });
+      if (handleUnauthorized(response)) return;
       if (!response.ok) {
         const data = await response.json();
         console.error('Erreur suppression formation:', data.error);
@@ -435,6 +457,7 @@ export default function AdminPage() {
           features: formationForm.features.filter(f => f.trim()),
         }),
       });
+      if (handleUnauthorized(response)) return;
       const data = await response.json();
       if (!response.ok) {
         console.error('Erreur mise à jour formation:', data.error);

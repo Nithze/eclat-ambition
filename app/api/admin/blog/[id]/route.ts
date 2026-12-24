@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
+import { requireAdmin } from '@/lib/auth'
 
 function createSupabase() {
   return getSupabaseAdmin()
 }
 
-export async function GET(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
+export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const unauthorized = requireAdmin(request)
+  if (unauthorized) return unauthorized
+
   const { id } = await context.params
   if (!id || typeof id !== 'string' || !/^[-a-fA-F0-9]{36}$/.test(id)) {
     return NextResponse.json({ error: 'ID invalide' }, { status: 400 })
@@ -27,6 +31,9 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
 }
 
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const unauthorized = requireAdmin(request)
+  if (unauthorized) return unauthorized
+
   const { id } = await context.params
   const body = await request.json()
   const { title, category, excerpt, content, readTime, image_url, position } = body
@@ -78,7 +85,10 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   return NextResponse.json(data)
 }
 
-export async function DELETE(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const unauthorized = requireAdmin(request)
+  if (unauthorized) return unauthorized
+
   const { id } = await context.params
   if (!id || typeof id !== 'string' || !/^[-a-fA-F0-9]{36}$/.test(id)) {
     return NextResponse.json({ error: 'ID invalide' }, { status: 400 })
